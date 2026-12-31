@@ -3,7 +3,7 @@
 // contributions name is reported and the first in plugin order kept.
 
 import type { ComposeContext, KindName, RegistryTable } from "@earendil-works/pi-roam/v1";
-import type { CodingRailRow, CodingRailSection, RailAction } from "./contract.web.ts";
+import type { CodingRailRow, CodingRailSection, RailAction, RailExclusion } from "./contract.web.ts";
 
 /** The rail's sections (see the file's head). */
 export function composeSections(
@@ -34,6 +34,13 @@ export function composeRows(
 			else report({ message: `rail rows of "${row.kind}" are contributed twice`, plugins: [taken.plugin, plugin] });
 		}
 	return new Map([...byKind].map(([kind, { row }]) => [kind, row]));
+}
+
+/** The rail's tree exclusions (see the file's head): every plugin's predicates, in order; all apply, none are named. */
+export function composeExclusions(table: RegistryTable<readonly RailExclusion[]>): readonly RailExclusion[] {
+	const all: RailExclusion[] = [];
+	for (const { value } of table) all.push(...value);
+	return all;
 }
 
 /**

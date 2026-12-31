@@ -691,6 +691,7 @@ function fixture(state: State): RailFixture {
 		apps: FIXTURE_APPS,
 		appTitle: (title) => title.key,
 		links: { href: fixtureHref, open: record("open"), replace: record("open") },
+		marks: { set: async () => {} },
 		source,
 		act,
 		// A Pi with no public base: a drag carries the page's own address.

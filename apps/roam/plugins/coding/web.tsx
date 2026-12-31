@@ -25,6 +25,7 @@ import { CodingCommandsHold, codingCommands } from "./commands.tsx";
 import { CodingApp, Project, ProjectView } from "./contract.ts";
 import {
 	CodingRailActions,
+	CodingRailExclusions,
 	CodingRailRows,
 	CodingRailSections,
 	CodingScreenTitle,
@@ -49,7 +50,7 @@ import { RailRowViewImpl } from "./rail-row-view.tsx";
 import { SearchSection } from "./rail-search.tsx";
 import { ArchiveSection, PlacesSection } from "./rail-sections.tsx";
 import { RailViewImpl } from "./rail-view.tsx";
-import { composeActions, composeRows, composeSections } from "./registries.ts";
+import { composeActions, composeExclusions, composeRows, composeSections } from "./registries.ts";
 import { CodingScreenTitleImpl } from "./screen-title.tsx";
 import { PlacedSessionFrame } from "./session-frame.tsx";
 import { SessionHere as SessionHereImpl } from "./session-here.tsx";
@@ -61,6 +62,7 @@ export default defineFacet((host, self) => {
 	host.serve(CodingRailSections, { compose: composeSections });
 	host.serve(CodingRailRows, { compose: composeRows });
 	host.serve(CodingRailActions, { compose: composeActions });
+	host.serve(CodingRailExclusions, { compose: composeExclusions });
 	workspacePage(self, Project, {
 		title: messages.message("project"),
 		icon: FolderIcon,

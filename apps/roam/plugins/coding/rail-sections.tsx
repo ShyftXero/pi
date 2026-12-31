@@ -38,6 +38,7 @@ import {
 	useMessages,
 	useNames,
 	useNarrowViewport,
+	useRegistry,
 	useWorkspace,
 	VisibilityOffIcon,
 } from "@earendil-works/pi-roam/v1/web";
@@ -53,7 +54,7 @@ import {
 	useMemo,
 	useState,
 } from "react";
-import { type RailRow, RailRowView } from "./contract.web.ts";
+import { CodingRailExclusions, type RailExclusion, type RailRow, RailRowView } from "./contract.web.ts";
 import { messages } from "./messages.ts";
 import styles from "./rail.module.css";
 import { APP_SCREEN, useRailPins } from "./rail-data.tsx";
@@ -352,6 +353,9 @@ function LevelOf({ answer, model }: { readonly answer: LevelAnswer<HeldLevel>; r
 	}
 }
 
+/** No exclusion contributed: one list, so a level keeps its rows. */
+const NO_EXCLUSIONS: readonly RailExclusion[] = [];
+
 /**
  * The tree holds the full list too, so it sees a pinned session's facts. Keep the visible children by identity:
  * a change to a row the level doesn't show must not draw it or sort its rows again.
@@ -359,9 +363,21 @@ function LevelOf({ answer, model }: { readonly answer: LevelAnswer<HeldLevel>; r
 function TreeLevel({ level, model }: { readonly level: HeldLevel; readonly model: RailModel }) {
 	const pins = useRailPins();
 	const { children: all, path, present } = level;
+	// The sessions a plugin leaves out (`CodingRailExclusions`), counted apart from the pinned ones.
+	const exclusions = useRegistry(CodingRailExclusions) ?? NO_EXCLUSIONS;
+	const listed = useMemo(
+		() =>
+			exclusions.length
+				? all?.filter(
+						(row) => row.kind !== SessionWorkspace.name || !exclusions.some((leavesOut) => leavesOut(row)),
+					)
+				: all,
+		[all, exclusions],
+	);
 	const visible = useMemo(
-		() => (pins?.size ? all?.filter((row) => row.kind !== SessionWorkspace.name || !pins.has(row.workspace)) : all),
-		[all, pins],
+		() =>
+			pins?.size ? listed?.filter((row) => row.kind !== SessionWorkspace.name || !pins.has(row.workspace)) : listed,
+		[listed, pins],
 	);
 	const [kept, setKept] = useState<readonly ChildRow[] | undefined>(visible);
 	const same =
@@ -370,7 +386,7 @@ function TreeLevel({ level, model }: { readonly level: HeldLevel; readonly model
 	if (!same) setKept(visible);
 	const children = same ? kept : visible;
 	const held = useMemo(() => ({ path, present, children }), [path, present, children]);
-	const inPinned = (all?.length ?? 0) - (children?.length ?? 0);
+	const inPinned = (listed?.length ?? 0) - (children?.length ?? 0);
 	return <LevelView held={held} inPinned={inPinned} model={model} />;
 }
 
