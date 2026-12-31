@@ -8,6 +8,7 @@ import type {
 	ChildPresence,
 	Context,
 	KindName,
+	MarkValue,
 	MessageData,
 	RowAccess,
 	SessionId,
@@ -141,10 +142,24 @@ export type RailAction = {
 	/** Left out: every row. */
 	readonly appliesTo?: (row: RailRow) => boolean;
 	/**
-	 * Runs the item on `row`: a call (a refusal it throws shows above the menu's items), or a move through `links` (the
-	 * rail's own `useLinks().open`, from the component the menu is drawn in).
+	 * Runs the item on `row`: a call (a refusal it throws shows above the menu's items), a move through `links` (the
+	 * rail's own `useLinks().open`), or a change to one of the reader's own marks through `marks` (keep a session out of
+	 * the sidebar, pin it): all from the component the menu is drawn in.
 	 */
-	readonly run: (row: RailRow, ctx: Context, links: Pick<Links, "open">) => Promise<void>;
+	readonly run: (row: RailRow, ctx: Context, links: Pick<Links, "open">, marks: RailMarks) => Promise<void>;
+};
+
+/** A contributed rail action's access to the reader's own marks (`MyMarks`): set one on a row, with the menu's ctx. */
+export type RailMarks = {
+	set(
+		args: {
+			readonly workspace: WorkspaceId;
+			readonly row: WorkspaceId;
+			readonly mark: string;
+			readonly value: MarkValue;
+		},
+		ctx: Context,
+	): Promise<void>;
 };
 
 /** How rows of one kind (a workspace kind, or a thing kind in the things view) look and what their menu adds. */
@@ -179,6 +194,15 @@ export const CodingRailRows = codingPlugin.registry<readonly CodingRailRow[], Re
 export const CodingRailActions = codingPlugin.registry<readonly RailAction[], readonly RailAction[]>("rail-actions", {
 	version: 1,
 });
+
+/** A plugin's say in which session rows the main tree leaves out (a hidden session, a plugin's own): `true`, by the row's marks, keeps it out. */
+export type RailExclusion = (row: { readonly presence: RowPresence }) => boolean;
+
+/** Every plugin's tree exclusions: the main tree leaves out a session row any predicate marks (the Hidden section, etc. list them instead). */
+export const CodingRailExclusions = codingPlugin.registry<readonly RailExclusion[], readonly RailExclusion[]>(
+	"rail-exclusions",
+	{ version: 1 },
+);
 
 /** The coding app's web maker: its component tokens. */
 const codingWeb = plugin("pi.coding");

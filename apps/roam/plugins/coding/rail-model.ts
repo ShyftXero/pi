@@ -36,7 +36,8 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { ComponentType } from "react";
 import { codingRoute } from "./app-route.ts";
-import type { CodingRailRow, CodingRailSection, RailAction, RailRow, RowPresence } from "./contract.web.ts";
+import type { CodingRailRow, CodingRailSection, RailAction, RailMarks, RailRow, RowPresence } from "./contract.web.ts";
+import { Hidden } from "./hidden.ts";
 import { messages } from "./messages.ts";
 import { Pinned } from "./pins.ts";
 import { CodingApp } from "./plugin.ts";
@@ -210,6 +211,8 @@ export type RailInputs = {
 	readonly state: RailState;
 	/** Links and moves from the app drawing the rail (`useLinks()`): rows' links, and what plugin actions get. */
 	readonly links: Links;
+	/** Sets the reader's own marks, for plugin actions (`RailAction.run`). */
+	readonly marks: RailMarks;
 	readonly source: LevelSource;
 	readonly act: RailActs;
 	/**
@@ -306,7 +309,7 @@ export type RailMenus = {
 /** What the menus are computed from: the part of the model's inputs a menu reads. */
 export type MenuInputs = Pick<
 	RailInputs,
-	"root" | "rows" | "actions" | "apps" | "appTitle" | "links" | "source" | "act"
+	"root" | "rows" | "actions" | "apps" | "appTitle" | "links" | "marks" | "source" | "act"
 >;
 
 /** The rows' menus over `inputs` (see `RailMenus`). */
@@ -595,6 +598,11 @@ function levelModel(held: HeldLevel): LevelModel {
 /** Whether the reader's own mark pins this session. */
 export function isPinned(row: { readonly presence: RowPresence }): boolean {
 	return row.presence.kind === "present" && row.presence.marks[Pinned.name] === true;
+}
+
+/** Whether the reader's own mark keeps this session out of the rail (`hidden.ts`). */
+export function isHidden(row: { readonly presence: RowPresence }): boolean {
+	return row.presence.kind === "present" && row.presence.marks[Hidden.name] === true;
 }
 
 /** A child's row below the level at `path`, the same object while the list keeps the child's (and the path). */
@@ -912,7 +920,9 @@ function workspaceItems(
 	const target = targetOf(row);
 	const items: Slotted[] = [];
 	// Pin or Unpin, first: a session's, by the reader's own mark (an inert row has no menu, an archived one its own).
-	if (row.workspaceKind === SessionWorkspace.name && pin !== undefined) items.push(pinItem(row, pin));
+	// A hidden session offers no Pin: Pinned leaves it out until it is unhidden.
+	if (row.workspaceKind === SessionWorkspace.name && pin !== undefined && !isHidden(row))
+		items.push(pinItem(row, pin));
 	// "Open in Coding": the row in the app drawing the rail, where its tap leaves it (a place's own Opens with).
 	const away = row.workspaceKind === SessionWorkspace.name ? undefined : ownApp(own.opensWith, inputs);
 	const shown = away === undefined ? undefined : appOf(CodingApp, inputs);
@@ -1130,7 +1140,7 @@ function pluginItems(row: RailRow, inputs: MenuInputs): Slotted[] {
 				icon: action.icon,
 				danger: false,
 				kind: "run",
-				run: (ctx) => action.run(row, ctx, inputs.links),
+				run: (ctx) => action.run(row, ctx, inputs.links, inputs.marks),
 			},
 		}));
 }

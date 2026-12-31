@@ -56,6 +56,7 @@ import {
 	CodingRailRows,
 	type CodingRailSection,
 	CodingRailSections,
+	type RailMarks,
 	type RailRow,
 } from "./contract.web.ts";
 import { Pinned, PinnedSessions } from "./pins.ts";
@@ -227,6 +228,18 @@ export function useRailModel(
 	const sections = useRegistry(CodingRailSections) ?? NO_SECTIONS;
 	const rows = useRegistry(CodingRailRows) ?? NO_ROWS;
 	const actions = useRegistry(CodingRailActions) ?? NO_ACTIONS;
+	// Sets the reader's own marks (`MyMarks`, no read), for contributed row actions (`RailMarks`).
+	const markHold = useHeld(MyMarks, {}, NO_READ);
+	const marks = useMemo<RailMarks>(
+		() => ({
+			set: async (args, ctx) => {
+				if (markHold.kind === "failed") throw new Error(markHold.error);
+				if (markHold.kind !== "ready") throw new Error("Your marks aren't loaded yet. Try again.");
+				await markHold.held.plain.set(args, ctx);
+			},
+		}),
+		[markHold],
+	);
 	const apps = useRegistry(Apps);
 	const mentionTypes = useRegistry(MentionTypes);
 	const iconOf = useKindIcon();
@@ -260,8 +273,8 @@ export function useRailModel(
 		}, [path, root]),
 	);
 	const menus = useMemo(
-		() => railMenusOf({ root, rows, actions, apps, appTitle, links, source: FRAME_LEVELS, act }),
-		[root, rows, actions, apps, appTitle, links, act],
+		() => railMenusOf({ root, rows, actions, apps, appTitle, links, marks, source: FRAME_LEVELS, act }),
+		[root, rows, actions, apps, appTitle, links, marks, act],
 	);
 	return useMemo(
 		() =>
@@ -281,6 +294,7 @@ export function useRailModel(
 				switches,
 				state,
 				links,
+				marks,
 				source: FRAME_LEVELS,
 				act,
 				address,
@@ -301,6 +315,7 @@ export function useRailModel(
 			switches,
 			state,
 			links,
+			marks,
 			act,
 			address,
 			menus,
